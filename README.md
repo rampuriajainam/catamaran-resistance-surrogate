@@ -14,6 +14,8 @@ Short version:
   over-predicts drag by 10 to 50%. I go through why below.
 - I wrote a parametric hull generator and swept 270 designs with it. Length matters the most,
   hull spacing helps up to S/L of about 0.3, and B/T barely matters.
+- I rebuilt the best hull in Maxsurf as an independent check. The hydrostatics match within about
+  1 to 2%, and Maxsurf's slender-body drag matches the GP within 6% from 1.5 to 2.5 m/s.
 
 ## Data
 
@@ -154,11 +156,53 @@ draft), with about 8.2 N at 1.5 m/s and 23 N at 2.5 m/s. The files are in [`hull
 This only looks at calm-water drag, so of course the best design ends up at the size limits.
 Structure weight, turning and so on would pull it back in.
 
+## Checking it in Maxsurf
+
+I didn't want to trust only my own scripts, so I rebuilt the best hull in Maxsurf. I exported
+points from the generated hull, fitted NURBS surfaces to them in Maxsurf Modeler (3 mm max error),
+and mirrored the outboard side to get the inboard side. Steps and files are in [`maxsurf/`](maxsurf).
+
+<p align="center"><img src="docs/figures/maxsurf_hydrostatics.png" width="850"></p>
+
+| | Maxsurf | My scripts | Difference |
+|---|---|---|---|
+| Displacement (fresh water) | 27.7 kg | 28.0 kg | -1.1% |
+| Draft | 0.102 m | 0.102 m | 0 |
+| Prismatic coefficient C_P | 0.690 | 0.693 | -0.4% |
+| LCB | -6.27 %L | -6.39 %L | 0.1% of L |
+| Wetted area (both hulls) | 0.844 m² | 0.865 m² | -2.4% |
+| Waterline length | 1.791 m | 1.800 m | -0.5% |
+
+The small shortfalls are because my first and last stations sit a few millimetres inside the ends
+of the hull.
+
+Then I ran Maxsurf Resistance with its slender-body method, which is a completely different
+approach (thin-ship wave theory plus friction with a form factor; I used its Molland catamaran
+form factor, 1 + k = 1.357).
+
+<p align="center"><img src="docs/figures/gp_vs_maxsurf.png" width="750"></p>
+
+| Speed | GP | Maxsurf | Difference |
+|---|---|---|---|
+| 1.0 m/s | 3.2 N | 3.8 N | -16% |
+| 1.5 m/s | 8.2 N | 8.1 N | +1% |
+| 2.0 m/s | 18.7 N | 18.2 N | +3% |
+| 2.5 m/s | 23.0 N | 24.5 N | -6% |
+
+The two agree surprisingly well from about 1.2 m/s up, including the jump around the hump.
+At low speed Maxsurf is higher. Keep in mind this isn't a fully independent test, because the
+form factor Maxsurf uses also comes from Molland's work, so it doesn't fix the Delft 372 question.
+It does confirm that the hull geometry is right and that the GP isn't doing anything strange.
+
+One thing that took me a while: in Maxsurf Resistance the slender-body hull group has a transverse
+origin that defaults to 0. For a catamaran it has to be the demi-hull centreline (0.358 m here).
+With the default, the drag came out roughly 10 times too high.
+
 ## Limitations
 
 - Only one hull family to train on, so the model can't judge changes in hull shape beyond its 4 inputs.
 - Calm water, bare hull, model scale. No appendages, air drag or waves.
-- Only one external dataset so far.
+- Only one external dataset so far, and the Maxsurf check shares Molland's form factor.
 - The Delft values were read off a plot.
 
 ## Things I want to try next
@@ -183,6 +227,7 @@ python external_delft372.py
 python sweep.py
 python hullgen.py --name best_sweep --L 1.8 --BT 1.9 --overall-beam 0.91
 python predict.py --length 1.8 --LB 9.26 --BT 1.9 --mass 28 --spacing 0.398 --wetted-area 0.865 --speeds 1 1.5 2 2.5
+python compare_maxsurf.py
 ```
 
 Code is under the MIT licence. The data comes from the papers above, so cite them if you use it.
