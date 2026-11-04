@@ -198,12 +198,35 @@ One thing that took me a while: in Maxsurf Resistance the slender-body hull grou
 origin that defaults to 0. For a catamaran it has to be the demi-hull centreline (0.358 m here).
 With the default, the drag came out roughly 10 times too high.
 
+### Low speed is the weak spot
+
+Low Froude numbers (below about 0.35) are where things get shaky, and the two checks don't even
+agree on the direction:
+
+| Check at low Fn | GP compared to it |
+|---|---|
+| Delft 372 measurements (Fr 0.20 to 0.35) | about 50% too high |
+| Maxsurf slender body (1.0 m/s, Fn 0.24) | about 16% too low |
+
+At these speeds there's hardly any wave drag, so almost all of the resistance is friction plus form
+drag, and the form factor is exactly where the sources differ. Molland's tank data (which the GP
+learns) works out to roughly 1.5 × C_F at low speed, Maxsurf uses 1.357 × C_F plus a thin-ship wave
+estimate (thin-ship theory tends to over-predict wave drag at low Fn), and Delft 372 measured only
+about 1.05 × C_F. On top of that, the training data starts at Fn 0.2, and Molland's small models have
+a bit more scatter at low speed.
+
+So I don't think the GP is doing anything wrong here, it's reproducing Molland's data. The real
+unknown is how much form drag a hull like this actually has. For now I'd treat predictions below
+Fn ≈ 0.35 as roughly ±20 to 30%, and from the hump upwards as much more reliable. The best fix would be
+a low-speed tow test of a built hull, which measures the form factor directly.
+
 ## Limitations
 
 - Only one hull family to train on, so the model can't judge changes in hull shape beyond its 4 inputs.
 - Calm water, bare hull, model scale. No appendages, air drag or waves.
 - Only one external dataset so far, and the Maxsurf check shares Molland's form factor.
 - The Delft values were read off a plot.
+- Below Fn ≈ 0.35 the form drag is uncertain, so predictions there are only good to about ±20 to 30%.
 
 ## Things I want to try next
 
