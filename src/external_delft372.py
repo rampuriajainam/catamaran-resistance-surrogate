@@ -2,7 +2,7 @@
 External validation: predict the Delft 372 catamaran (Broglia et al. 2014, a different lab and
 hull from Molland 1994) with the trained GP and compare against the measured C_T.
 
-    python external_delft372.py
+    python src/external_delft372.py
 
 Same conventions as training: C_R = C_T - C_F(ITTC-57) at the model's own length, 15 C fresh water.
 GP features: Fn, S/L (centreline spacing / L), L / vol^(1/3) per demi-hull, B/T.
@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]   # repo root
 L, B, T, MASS, RHO, NU, G = 3.00, 0.24, 0.15, 87.07, 999.1, 1.139e-6, 9.81
 
 

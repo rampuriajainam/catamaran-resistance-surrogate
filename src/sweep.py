@@ -1,7 +1,7 @@
 """
 Main-dimension sweep: hullgen hull family + GP drag prediction.
 
-    python sweep.py
+    python src/sweep.py
 
 Fixed: total mass, hull family (C_P, C_M, LCB, transom as in hullgen defaults = Molland/NPL-like).
 Varied: length L, demi-hull B/T, overall beam (-> hull spacing S/L).
@@ -23,7 +23,7 @@ import trimesh
 
 import hullgen
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]   # repo root
 OUT = HERE / "outputs" / "sweep"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -52,7 +52,7 @@ def cf(V, L):
 
 def parse_args():
     """Override the defaults above, e.g. for a lighter, shorter boat:
-    python sweep.py --name light --mass 14 --L 1.10 1.30 0.05 --boa 0.60 0.66 0.72 0.80 --v 1.0 1.5"""
+    python src/sweep.py --name light --mass 14 --L 1.10 1.30 0.05 --boa 0.60 0.66 0.72 0.80 --v 1.0 1.5"""
     import argparse
     global MASS, V_CRUISE, V_SPRINT, L_GRID, BOA_GRID, OUT
     ap = argparse.ArgumentParser()

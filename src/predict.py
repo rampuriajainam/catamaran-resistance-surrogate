@@ -5,9 +5,9 @@ Predict calm-water resistance of YOUR catamaran with the trained GP (outputs/gp_
     R_T = C_T * 0.5 * rho * V^2 * S_total          (S_total = wetted area of BOTH hulls)
 
 Example:
-    python predict.py --length 1.0 --LB 9 --BT 2 --mass 6 --spacing 0.30
-    python predict.py --length 1.0 --LB 9 --BT 2 --mass 6 --spacing 0.30 --speeds 0.5 1 1.5 2 2.5
-    python predict.py ... --wetted-area 0.27 --water salt
+    python src/predict.py --length 1.0 --LB 9 --BT 2 --mass 6 --spacing 0.30
+    python src/predict.py --length 1.0 --LB 9 --BT 2 --mass 6 --spacing 0.30 --speeds 0.5 1 1.5 2 2.5
+    python src/predict.py ... --wetted-area 0.27 --water salt
 
 Arguments:
     --length       waterline length L [m]
@@ -23,7 +23,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]   # repo root
 G = 9.81
 WATER = {"fresh": (999.1, 1.139e-6), "salt": (1025.9, 1.188e-6)}   # rho, nu at 15 C
 CB_SERIES = 0.397

@@ -1,8 +1,8 @@
 """
 Compare the GP drag prediction with Maxsurf Resistance (slender-body method) for the
-sweep-optimal hull. Maxsurf numbers are in maxsurf/maxsurf_slender_body.csv.
+sweep-optimal hull. Maxsurf numbers are in hull/maxsurf/maxsurf_slender_body.csv.
 
-    python compare_maxsurf.py      # needs outputs/gp_model.joblib (run train_gp.py first)
+    python src/compare_maxsurf.py      # needs outputs/gp_model.joblib (run train_gp.py first)
 """
 from pathlib import Path
 
@@ -13,11 +13,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]   # repo root
 L, LB, BT, MASS, S_L, S_WET = 1.80, 9.264, 1.90, 28.0, 0.398, 0.865
 RHO, NU, G = 1000.0, 1.139e-6, 9.81
 
-ms = pd.read_csv(HERE / "maxsurf" / "maxsurf_slender_body.csv", comment="#")
+ms = pd.read_csv(HERE / "hull" / "maxsurf" / "maxsurf_slender_body.csv", comment="#")
 m = joblib.load(HERE / "outputs" / "gp_model.joblib")
 gp, sc, bounds = m["gp"], m["scaler"], m["bounds"]
 V = np.linspace(0.6, 3.0, 49)

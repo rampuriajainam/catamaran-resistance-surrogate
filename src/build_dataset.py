@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]   # repo root
 RAW = HERE / "data" / "raw" / "molland1994_ct_raw.txt"
 
 # Table II: Details of the Models (L = 1.6 m, C_B = 0.397, C_P = 0.693, C_M = 0.565, LCB = -6.4 %L)

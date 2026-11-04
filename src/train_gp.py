@@ -6,8 +6,8 @@ Inputs  : Fn, S_L (hull spacing / L), L_vol (L / displacement^(1/3)), B_T (beam 
 Output  : Cr_x1000 = (C_T - C_F,ITTC57) x 10^3   -> size-independent, transfers to a 1 m hull
 
 Usage:
-    python build_dataset.py     # once, creates data/data.csv
-    python train_gp.py
+    python src/build_dataset.py     # once, creates data/data.csv
+    python src/train_gp.py
 """
 from pathlib import Path
 
@@ -22,7 +22,7 @@ from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
 from sklearn.preprocessing import MinMaxScaler
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]   # repo root
 OUT = HERE / "outputs"
 OUT.mkdir(exist_ok=True)
 

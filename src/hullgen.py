@@ -3,9 +3,9 @@ Parametric round-bilge catamaran demi-hull generator (NPL / Molland-like family)
 
 You give the design targets, it builds a watertight hull whose hydrostatics hit them:
 
-    python hullgen.py                                   # defaults: 28 kg catamaran
-    python hullgen.py --mass 28 --L 1.75 --BT 2.0 --Cp 0.693 --lcb -6.4 --Cm 0.565
-    python hullgen.py --name v2 --Cp 0.65 --lcb -4 --L 1.8
+    python src/hullgen.py                                   # defaults: 28 kg catamaran
+    python src/hullgen.py --mass 28 --L 1.75 --BT 2.0 --Cp 0.693 --lcb -6.4 --Cm 0.565
+    python src/hullgen.py --name v2 --Cp 0.65 --lcb -4 --L 1.8
 
 How the shape is built (all along xi = x / L, 0 = transom/AP, 1 = stem/FP):
   * sectional area curve a(xi) = A(x)/A_max: transom value a_t, max section at xi_m,
@@ -27,7 +27,7 @@ import trimesh
 from scipy.optimize import brentq, least_squares
 from scipy.special import gamma
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]   # repo root
 RHO = 1000.0
 GB, GT, GE = 0.45, 0.30, 0.25          # beam / draft / section-coefficient exponents (sum = 1)
 C_MIN, C_MAX = 0.30, 0.99
@@ -253,7 +253,7 @@ def main():
         {"inputs": vars(a), "result": res}, indent=2, default=float))
     lines_plot(geo, mesh, a.L, b, T, D, S, out / f"lines_{a.name}.png")
     print(f"\nSaved to {out}")
-    print(f"GP check:  python predict.py --length {h['Lwl']:.3f} --LB {res['L_B']:.2f} "
+    print(f"GP check:  python src/predict.py --length {h['Lwl']:.3f} --LB {res['L_B']:.2f} "
           f"--BT {res['B_T']:.2f} --mass {a.mass} --spacing {res['S_L']:.3f} "
           f"--wetted-area {res['wetted_area_total_m2']:.4f}")
 

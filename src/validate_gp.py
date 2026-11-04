@@ -2,7 +2,7 @@
 Leak-free validation of the GP surrogate: hyperparameters are re-fitted inside every fold,
 so the held-out data never influences the model that predicts it.
 
-    python validate_gp.py
+    python src/validate_gp.py
 
 Two schemes:
   leave-one-curve-out : hide one (hull, spacing) curve        -> 40 folds
@@ -16,7 +16,7 @@ import pandas as pd
 from train_gp import INPUTS, OUTPUT, make_gp, metrics
 from sklearn.preprocessing import MinMaxScaler
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]   # repo root
 
 
 def cv(df, groups):

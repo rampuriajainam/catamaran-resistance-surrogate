@@ -1,7 +1,7 @@
 """
 Kernel comparison for the GP surrogate, judged on the honest new-hull test.
 
-    python compare_kernels.py
+    python src/compare_kernels.py
 
 Every variant is scored with leak-free leave-one-hull-out CV (10 folds: hide all 4 spacings
 of one hull, refit scaler + hyperparameters on the other 9 hulls, predict the hidden one).
@@ -23,7 +23,7 @@ from sklearn.preprocessing import MinMaxScaler
 
 from train_gp import INPUTS, OUTPUT
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parents[1]   # repo root
 D = len(INPUTS)
 LS = dict(length_scale_bounds=(1e-2, 1e2))
 
