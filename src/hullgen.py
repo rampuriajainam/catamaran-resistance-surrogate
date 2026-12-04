@@ -33,9 +33,7 @@ GB, GT, GE = 0.45, 0.30, 0.25          # beam / draft / section-coefficient expo
 C_MIN, C_MAX = 0.30, 0.99
 
 
-# ---------------------------------------------------------------------------
 # section family
-# ---------------------------------------------------------------------------
 def c_of_p(p):
     return gamma(1 + 1 / p) ** 2 / gamma(1 + 2 / p)
 
@@ -48,9 +46,7 @@ def p_of_c(c):
     return np.interp(np.clip(c, C_MIN, C_MAX), _C, _P)
 
 
-# ---------------------------------------------------------------------------
 # sectional area curve
-# ---------------------------------------------------------------------------
 def a_nominal(xi, qa, qf, xm, at):
     aft = at + (1 - at) * (1 - np.clip(1 - xi / xm, 0, 1) ** qa)
     fwd = 1 - np.clip((xi - xm) / (1 - xm), 0, 1) ** qf
@@ -81,9 +77,7 @@ def solve_sac(Cp, lcb_pct, Cm, at):
     return (qa, qf, xm), cp, lcb
 
 
-# ---------------------------------------------------------------------------
 # geometry
-# ---------------------------------------------------------------------------
 def build_demihull(L, b, T, D, sac, at, Cm, nx=141, nz=28):
     qa, qf, xm = sac
     s = np.linspace(0, 1, nx)
@@ -136,9 +130,7 @@ def build_demihull(L, b, T, D, sac, at, Cm, nx=141, nz=28):
     return mesh, off, dict(xi=xi, a=a, B=B, t=t, p=p, c=c)
 
 
-# ---------------------------------------------------------------------------
 # hydrostatics of a closed demi-hull (z up, keel ~ 0)
-# ---------------------------------------------------------------------------
 def hydro(mesh, T):
     sub = trimesh.intersections.slice_mesh_plane(mesh, [0, 0, -1], [0, 0, T], cap=True)
     vol = sub.volume
@@ -163,7 +155,6 @@ def hydro(mesh, T):
             "transom_A_Am": A[0] / Am if xs[0] < x_aft + 0.01 else 0.0}
 
 
-# ---------------------------------------------------------------------------
 def lines_plot(geo, mesh, L, b, T, D, S, out):
     import matplotlib
     matplotlib.use("Agg")
