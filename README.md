@@ -15,6 +15,11 @@ Quick summary:
   S/L of about 0.3, B/T hardly matters.
 - I rebuilt the best hull in Maxsurf. Hydrostatics match within 1 to 2%, and Maxsurf's drag is
   within 6% of the GP between 1.5 and 2.5 m/s. Low speed is the weak spot.
+- I checked OpenFOAM against the tank on Molland's hull 5b (12 to 16% low with free sinkage and trim,
+  mesh error ruled out), then ran the design hull at four speeds. The GP matches the corrected CFD at
+  the hump and is 34% high at Fn 0.25.
+- That low-speed gap, here and on Delft 372, traces back to the form factor: Molland's catamarans carry
+  about 1.45 × C_F of viscous drag, and swapping in a CFD-based 1.28 cuts the Delft error from +26% to +11%.
 
 ## Repo layout
 
@@ -236,6 +241,10 @@ I don't think the GP itself is wrong here, it's just following Molland's data. W
 is how much form drag a hull like this has. For now I'd take anything below Fn ≈ 0.35 as ±20 to 30%,
 and the hump and above as a lot more reliable. A low speed tow test of a real hull would settle it,
 since that measures the form factor directly.
+
+Update: the form-factor study and the CFD runs below point the same way as Delft. The GP is too high at
+low speed because Molland's catamaran form factors are high, and Maxsurf agrees with the GP mostly
+because it uses a Molland-type form factor too.
 
 ## CFD validation (OpenFOAM)
 
