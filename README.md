@@ -243,8 +243,8 @@ and the hump and above as a lot more reliable. A low speed tow test of a real hu
 since that measures the form factor directly.
 
 Update: the form-factor study and the CFD runs below point the same way as Delft. The GP is too high at
-low speed because Molland's catamaran form factors are high, and Maxsurf agrees with the GP mostly
-because it uses a Molland-type form factor too.
+low speed because Molland's catamaran form factors are high. Maxsurf sits even higher there because it uses
+a similar form factor plus a thin ship wave estimate, so it isn't an independent check at low speed.
 
 ## CFD validation (OpenFOAM)
 
