@@ -22,6 +22,7 @@ Quick summary:
 data/       transcribed + cleaned towing tank data (data/raw has what I typed / digitised)
 src/        all the scripts
 hull/       the final hull (STL, offsets) and the Maxsurf files
+cfd/        OpenFOAM validation: case scripts, hull geometry, results (cfd/RESULTS.md), figures
 docs/       figures and result tables used in this README
 ```
 
@@ -119,6 +120,28 @@ My best guesses for why:
 So I'd use it for comparing designs within one family, but I wouldn't trust absolute numbers on a
 new hull to better than ±20 to 30% without a measurement.
 
+## Form-factor study
+
+The baseline GP learns C_R = C_T - C_F, so the viscous excess k C_F sits inside C_R and is carried over to
+any other hull. As a test I retrained it on the wave part C_W = C_T - (1 + beta k) C_F, using Molland's own
+form factors (Table III, [`data/raw/molland1994_tableIII_form_factors.csv`](data/raw/molland1994_tableIII_form_factors.csv)),
+and predicted Delft 372 as C_W + (1 + k) C_F with different choices of k
+([`src/form_factor_study.py`](src/form_factor_study.py)). Mean C_T error, S/L 0.2 to 0.3, Fr 0.2 and up:
+
+| Variant | 1 + k used for Delft | Fr 0.20 to 0.35 | Fr 0.40 to 0.60 | Fr 0.65 to 0.80 | All |
+|---|---|---|---|---|---|
+| A: baseline (GP on C_R) | - | +51% | +18% | +10% | +26% |
+| B1: Molland k (fit of Table III) | 1.45 | +45% | +14% | +6% | +21% |
+| B3: CFD monohull k, beta = 1 | 1.28 | +32% | +6% | -3% | +11% |
+| B2: Delft's own Fr 0.10 to 0.15 points | 0.97 | +7% | -9% | -21% | -8% |
+
+Reynolds scaling alone (B1) moves the error very little. The error follows the form factor. Delft's own
+low-speed points sit at or below the ITTC line (1 + k < 1), which is probably laminar flow at Re around 1.5e6,
+so B2 over-corrects at higher speed. The true Delft form factor is probably between 1.0 and 1.28, well below
+Molland's catamaran value of 1.45. The design hull's CFD shows the same low-speed signature (GP 34% above
+corrected CFD at Fn 0.25). Leave-one-curve-out R² on C_W is 0.976 (0.986 on C_R), so the split costs little
+in-sample.
+
 ## Hull generator
 
 [`src/hullgen.py`](src/hullgen.py) builds a round bilge demi-hull from targets (length, B/T, C_P, C_M,
@@ -214,6 +237,58 @@ is how much form drag a hull like this has. For now I'd take anything below Fn �
 and the hump and above as a lot more reliable. A low speed tow test of a real hull would settle it,
 since that measures the form factor directly.
 
+## CFD validation (OpenFOAM)
+
+Everything below is in [`cfd/`](cfd) (full numbers in [`cfd/RESULTS.md`](cfd/RESULTS.md)). Setup: interFoam
+(OpenFOAM v2112) on the DTCHull tutorial recipe, half domain, 0.9M cells (5b) to 2.1M (catamaran), k-omega SST with Spalding's
+wall function, water at 15 C. For the free runs the hull can sink and trim (rigid-body mesh motion, DTCHullMoving
+recipe). The case scripts write into WSL run folders, so the scripts that read those need the runs; the
+comparison and plotting scripts below ([`cfd/three_way.py`](cfd/three_way.py), [`cfd/multi_fidelity.py`](cfd/multi_fidelity.py))
+only need the files in the repo.
+
+First I checked the setup against the tank. I rebuilt Molland's hull 5b (monohull) from the body plan and ran
+it at four speeds. C_T error against the tank:
+
+| Fn | Fixed attitude | Free sinkage + trim |
+|---|---|---|
+| 0.3 | -7.3% | not run |
+| 0.4 | -22.5% | -12.4% |
+| 0.5 | -26.8% | -12.8% |
+| 0.8 | -21.6% | -16.4% |
+
+Freeing the hull matters from Fn 0.5 up, but the free runs still sit 12 to 16% under the tank. A mesh study at
+Fn 0.3 (0.32M, 0.9M and 2.5M cells) gives a validation uncertainty U_V of 3.8% against a comparison error E of
+7.7%. E is about twice U_V, so the gap is modelling (rebuilt geometry, wall treatment, turbulence stimulation on
+the tank models) and not mesh.
+
+<p align="center"><img src="cfd/figures/ct_vs_fn.png" width="650"></p>
+
+Then the best_sweep hull (the design hull) at four speeds, free sinkage + trim. The corrected column divides the CFD
+by 0.86, i.e. it assumes the same 14% bias as the 5b free runs:
+
+| U (m/s) | Fn | CFD free (N) | CFD / 0.86 (N) | GP (N) | Maxsurf (N) |
+|---|---|---|---|---|---|
+| 1.05 | 0.25 | 2.31 | 2.68 | 3.59 | 4.18 |
+| 1.50 | 0.36 | 6.44 | 7.49 | 8.16 | 8.08 |
+| 2.10 | 0.50 | 16.98 | 19.74 | 19.69 | 19.69 |
+| 2.94 | 0.70 | 24.90 | 28.95 | about 27.4 | about 29.6 |
+
+<p align="center"><img src="cfd/figures/three_way_cat.png" width="650"></p>
+
+The GP agrees with the corrected CFD at Fn 0.5 and is within 10% at Fn 0.36 and 0.7. At Fn 0.25 it is 34% high,
+the same low-speed signature as Delft 372. Note the correction is borrowed from a different hull and speed
+range (Fn 0.4 to 0.8), so the Fn 0.25 corrected value may itself be a few percent high.
+
+I also put a multi-fidelity GP on top: C_T = rho C_T,GP + delta(Fn), with delta a GP fitted to the corrected CFD
+points ([`cfd/multi_fidelity.py`](cfd/multi_fidelity.py)). rho comes out at 0.93 and the curve passes through the
+CFD points.
+
+<p align="center"><img src="cfd/figures/multi_fidelity_cat.png" width="650"></p>
+
+But leaving one speed out in turn, the multi-fidelity curve has a mean error of 14.1% against 12.0% for the GP
+alone. With only 4 CFD points, holding one out is mostly extrapolation, so this does not show any gain from the
+correction. It would need more CFD speeds to be testable.
+
 ## Limitations
 
 - Only one hull family to train on, so it can't judge hull shape changes beyond its 4 inputs.
@@ -221,13 +296,14 @@ since that measures the form factor directly.
 - One external dataset so far, and the Maxsurf check shares Molland's form factor.
 - The Delft values were read off a plot.
 - Below Fn ≈ 0.35 the form drag is uncertain, so ±20 to 30% there.
+- The CFD is checked against the tank on one hull (5b) and is 12 to 16% low there. The design hull's CFD has
+  only 4 speeds and borrows that correction, so it is a rough cross-check and not a measurement.
 
 ## Next
 
-- Split out the viscous part with Molland's measured form factors (C_T = (1 + k)C_F + C_W) and see if
-  that helps with Delft.
-- Multi-fidelity: let the GP learn a correction on top of a cheap physics method (thin ship / slender
-  body) so hull shape effects carry over better.
+- More CFD speeds on the design hull at Fn 0.15 to 0.3, to test the multi-fidelity correction where the GP
+  and Delft disagree most.
+- A low-speed CFD run of the catamaran, to get a CFD value for 1 + beta k.
 - Compare with gradient boosting, a small NN and the published regression formulas, and do something
   about the overconfident uncertainty on new hulls.
 - More external data, and a tow test of a real hull.
@@ -245,6 +321,9 @@ python src/sweep.py
 python src/hullgen.py --name best_sweep --L 1.8 --BT 1.9 --overall-beam 0.91
 python src/predict.py --length 1.8 --LB 9.26 --BT 1.9 --mass 28 --spacing 0.398 --wetted-area 0.865 --speeds 1 1.5 2 2.5
 python src/compare_maxsurf.py
+python src/form_factor_study.py
+python cfd/three_way.py
+python cfd/multi_fidelity.py
 ```
 
 Generated stuff goes into `outputs/` (not tracked).
