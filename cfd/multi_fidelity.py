@@ -10,8 +10,10 @@ Multi-fidelity resistance curve for the best_sweep catamaran (design hull).
 rho is chosen by maximising the marginal likelihood of delta (Kennedy & O'Hagan 2000, AR(1) form).
 Work is in C_T so the correction is speed-independent in scale; plotted as resistance in N.
 
-CFD bias: the 5b free runs read 12.4 / 12.8 / 16.4 % below the tank at Fn 0.4 / 0.5 / 0.8.
-Corrected value = CFD / (1 - 0.14); 1-sigma noise 4.5 % = bias spread (~2 %) + mesh U_V (3.8 %).
+CFD bias vs the tank on 5b grows with speed: ~0 % at Fn 0.15 (CFD 1+k 1.28 vs Molland 1.26),
+7.3 % at Fn 0.3 (fixed), 12.4 / 12.8 / 16.4 % at Fn 0.4 / 0.5 / 0.8 (free). Corrected value =
+CFD / (1 - bias(Fn)), bias interpolated linearly; 1-sigma noise 4.5 % = bias spread + mesh U_V (3.8 %).
+Fn 0.15 uses the fixed run (motions are negligible there: Fn 0.20 free and fixed differ by 0.7 %).
 
     python cfd/multi_fidelity.py   -> cfd/figures/multi_fidelity_cat.png, cfd/multi_fidelity_cat.csv
 """
@@ -36,11 +38,13 @@ fn = u / np.sqrt(G * L)
 q = 0.5 * RHO * u ** 2 * S
 ct_gp, ct_gp_sd = 1e3 * R_gp / q, 1e3 * R_sd / q
 
-BIAS, NOISE = 0.14, 0.045
-cfd = pd.DataFrame({"U": [1.0506, 1.5, 2.1012, 2.9416],
-                    "R_cfd_free": [2.308, 6.444, 16.978, 24.90]})
+NOISE = 0.045
+BIAS_FN, BIAS = [0.15, 0.3, 0.4, 0.5, 0.8], [0.0, 0.073, 0.124, 0.128, 0.164]
+cfd = pd.DataFrame({"U": [0.6303, 0.8405, 1.0506, 1.2607, 1.5, 2.1012, 2.9416],
+                    "R_cfd_free": [0.771, 1.323, 2.308, 3.980, 6.444, 16.978, 24.90]})
 cfd["Fn"] = cfd.U / np.sqrt(G * L)
-cfd["R_hf"] = cfd.R_cfd_free / (1 - BIAS)
+cfd["bias"] = np.interp(cfd.Fn, BIAS_FN, BIAS)
+cfd["R_hf"] = cfd.R_cfd_free / (1 - cfd.bias)
 cfd["ct_hf"] = 1e3 * cfd.R_hf / (0.5 * RHO * cfd.U ** 2 * S)
 cfd["ct_gp"] = np.interp(cfd.Fn, fn, ct_gp)
 X = cfd[["Fn"]].to_numpy()
@@ -97,7 +101,7 @@ ax.plot(cfd.U, cfd.R_cfd_free, "ks", mfc="none", label="OpenFOAM free (raw)")
 ax.errorbar(cfd.U, cfd.R_hf, yerr=2 * NOISE * cfd.R_hf, fmt="ks", ms=6, capsize=3,
             label="OpenFOAM free, bias-corrected (+/-2 sigma)")
 ax.set(xlim=(0.6, 3.0), ylim=(0, None), xlabel="Speed (m/s)", ylabel="Total resistance, both hulls (N)",
-       title="Own hull catamaran: GP corrected with 4 CFD points")
+       title="Design hull catamaran: GP corrected with 7 CFD points")
 sec = ax.secondary_xaxis("top", functions=(lambda v: v / np.sqrt(G * L), lambda f: f * np.sqrt(G * L)))
 sec.set_xlabel("Fn")
 ax.grid(alpha=0.3); ax.legend(fontsize=8, loc="upper left")

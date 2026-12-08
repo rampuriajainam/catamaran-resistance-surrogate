@@ -133,3 +133,22 @@ a gain; a form-factor-shaped correction (delta = dk C_F) did no better (16 %). M
 especially Fn 0.15-0.3, are what would make the correction testable.
 Caveat: the 14 % bias is from 5b at Fn 0.4-0.8; at Fn 0.3 the fixed 5b run was only 7 % low,
 so the Fn 0.25 corrected value may be high by a few per cent.
+
+## Low-speed runs on the design hull (7-8 Dec 2026)
+
+| Case | Drag, full boat (N) | C_T x10^3 | C_T / C_F | motions |
+|---|---|---|---|---|
+| Fn 0.15, fixed (3000 its) | 0.771 | 4.49 | 0.96 | - |
+| Fn 0.20, fixed | 1.332 | 4.36 | 0.99 | - |
+| Fn 0.20, free (10 s) | 1.323 | 4.33 | 0.98 | 1.3 mm, 0.08 deg |
+| Fn 0.30, fixed | 4.087 | 5.95 | 1.47 | - |
+| Fn 0.30, free (8 s) | 3.980 | 5.80 | 1.43 | 3.6 mm, 0.34 deg |
+
+CFD form factor of the design hull at Fn 0.15: 1 + beta k = 0.96 (5b monohull at Fn 0.15: 1.28; Molland
+catamarans ~1.45). Pressure drag 0.08 C_F on the design hull against 0.32 C_F on 5b (immersed transom).
+
+CFD bias now taken as speed-dependent (5b): ~0 % at Fn 0.15, 7.3 % at 0.3, 12.4 / 12.8 / 16.4 % at 0.4 / 0.5 / 0.8,
+interpolated in Fn. This supersedes the flat 14 % used above.
+
+Multi-fidelity GP with 7 points: rho = 0.91. Leave-one-speed-out mean |err| 5.8 % (MF) against 30.2 % (GP alone);
+GP alone is +53 / +59 / +48 / +30 / +14 / +1 / -7 % at Fn 0.15 / 0.20 / 0.25 / 0.30 / 0.36 / 0.50 / 0.70.
