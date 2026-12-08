@@ -4,7 +4,7 @@ Three-way check on the best_sweep catamaran (design hull): OpenFOAM vs GP vs Max
     python cfd/three_way.py      -> cfd/figures/three_way_cat.png
 
 CFD points: fixed and free (sinkage + trim) at 1.5 m/s. The shaded bar is the free CFD value
-corrected by the 5b free-run bias against the tank (CFD 12-16 % low at Fn 0.4-0.8).
+corrected by the 5b bias against the tank, interpolated in Fn (about 10 % at Fn 0.36, +/-2 sigma 9 %).
 """
 from pathlib import Path
 
@@ -47,8 +47,9 @@ ax.fill_between(u, R_gp - 2 * R_sd, R_gp + 2 * R_sd, color="tab:blue", alpha=0.1
 ax.plot(ms.speed_mps, ms.R_N, "--", color="tab:orange", label="Maxsurf slender body (1+k 1.357)")
 ax.plot(1.5, fixed, "s", mfc="none", color="k", ms=7, label="OpenFOAM, fixed")
 ax.plot(1.5, free, "s", color="k", ms=7, label="OpenFOAM, free sinkage + trim")
-ax.errorbar(1.5, free / (1 - 0.14), yerr=[[free / (1 - 0.14) - free / 0.88], [free / 0.84 - free / (1 - 0.14)]],
-            fmt="D", color="tab:green", ms=6, capsize=4, label="OpenFOAM free, corrected for 5b bias (12-16 %)")
+fc = free / (1 - 0.103)
+ax.errorbar(1.5, fc, yerr=2 * 0.045 * fc,
+            fmt="D", color="tab:green", ms=6, capsize=4, label="OpenFOAM free, corrected for 5b bias (~10 % at this Fn)")
 lo = fn < 0.2
 ax.axvspan(u[0], u[lo][-1] if lo.any() else u[0], color="gray", alpha=0.08)
 ax.set(xlim=(0.6, 3.0), ylim=(0, None), xlabel="Speed (m/s)", ylabel="Total resistance, both hulls (N)",
