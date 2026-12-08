@@ -1,31 +1,25 @@
-"""
-Make an interFoam case for the Molland 5b monohull from the DTCHull tutorial (OpenFOAM v2112).
+"""make an interFoam case for the Molland 5b monohull from the DTCHull tutorial (OpenFOAM v2112)
 
-The DTC recipe is kept as is (steady LTS interFoam, k-omega SST with wall functions, half domain
-with a symmetry mid-plane, 6 levels of x/y box refinement + a graded z free-surface band,
-3 snappy layers). Everything geometric is scaled by s = L_5b / L_DTC so the hull sees the same
-relative resolution; z is scaled about the still waterline so the free-surface band sits at the
-5b draft. Changes from the tutorial:
-  * hull STL, draft, speed from the Froude number
+DTC recipe kept as is (steady LTS interFoam, k-omega SST, half domain with symmetry mid-plane,
+6 levels of x/y box refinement + graded z free-surface band, 3 snappy layers). everything
+geometric is scaled by s = L_5b / L_DTC, z about the still waterline. what I changed:
+  * hull STL, draft, speed from Fn
   * water at 15 C (rho 999.1, nu 1.139e-6) to match the ITTC-57 line used for the GP data
-  * smooth wall with Spalding's wall function (nutUSpaldingWallFunction), valid through the
-    buffer layer; nutkWallFunction under-predicted friction by ~15 % at y+ ~ 12 (Fn 0.3 run)
+  * Spalding wall function (nutUSpaldingWallFunction), since nutkWallFunction under-predicted
+    friction by ~15 % at y+ ~ 12 (Fn 0.3 run)
   * forces about the 5b midship, plus a yPlus function object
   * inlet k / omega for 1 % turbulence intensity
 
     python make_case.py --fn 0.3                    # -> /root/runs/molland5b_fn030
     python make_case.py --fn 0.5 --name m5b_hump
 
-Other hulls: --hull <folder> holds one STL and a hydro*.csv (T, L, S, ... as hull_5b/hydro_5b.csv).
-For a catamaran the folder holds one demi-hull already moved to its offset (yG in the hydro file,
-negative, since the domain is the y < 0 half); the refinement boxes are then widened from the
-demi-hull's outer side to the centre plane so the tunnel between the hulls is refined too.
+other hulls: --hull <folder> with one STL and a hydro*.csv (as hull_5b/hydro_5b.csv). for a
+catamaran the folder has one demi-hull already at its offset (yG in the hydro file, negative
+since the domain is the y < 0 half) and the refinement boxes are widened to the centre plane.
 
     python make_case.py --hull hull_cat --speed 1.5 --name cat_u150 --maxcells 4000000
 
-Note: reads/writes the OpenFOAM run folders in WSL (Ubuntu-22.04, /root/runs); needs the CFD runs.
-oot
-uns); needs the CFD runs.
+needs WSL (Ubuntu-22.04, /root/runs) to actually write the case.
 """
 import argparse
 import math
@@ -85,7 +79,7 @@ def main():
         p = case / rel
         p.write_text(fn(p.read_text()), newline="\n")
 
-    # blockMesh: scale every vertex
+    # blockMesh, scale every vertex
     def bm(t):
         def v(m):
             x, y, z = map(float, m.group(1).split())
@@ -105,7 +99,7 @@ def main():
     for i in range(1, 7):
         sub(f"system/topoSetDict.{i}", box)
 
-    # free surface at the 5b draft
+    # free surface at 5b draft
     sub("constant/hRef", lambda t: re.sub(r"value\s+[\d.]+;", f"value           {fmt(T)};", t))
     sub("system/setFieldsDict", lambda t: t.replace("999 0.244)", f"999 {fmt(T)})"))
 

@@ -1,19 +1,17 @@
-"""
-Multi-fidelity resistance curve for the best_sweep catamaran (design hull).
+"""multi-fidelity resistance curve for the best_sweep catamaran (design hull)
 
-  low fidelity : GP trained on Molland 1994 (many hulls, not this one)        C_T,GP(Fn)
-  high fidelity: OpenFOAM, free sinkage + trim, on this hull, at 4 speeds,
-                 bias-corrected by the 5b tank comparison                     C_T,CFD(Fn)
+  low fidelity : GP trained on Molland 1994 (many hulls, not this one)      C_T,GP(Fn)
+  high fidelity: OpenFOAM, free sinkage + trim, on this hull, bias-corrected
+                 by the 5b tank comparison                                   C_T,CFD(Fn)
 
   C_T,HF(Fn) = rho * C_T,GP(Fn) + delta(Fn),   delta ~ GP(0, s^2 RBF(Fn; l)) + known point noise
 
-rho is chosen by maximising the marginal likelihood of delta (Kennedy & O'Hagan 2000, AR(1) form).
-Work is in C_T so the correction is speed-independent in scale; plotted as resistance in N.
+rho from the marginal likelihood of delta (Kennedy & O'Hagan 2000, AR(1)). done in C_T, plotted in N.
 
-CFD bias vs the tank on 5b grows with speed: ~0 % at Fn 0.15 (CFD 1+k 1.28 vs Molland 1.26),
-7.3 % at Fn 0.3 (fixed), 12.4 / 12.8 / 16.4 % at Fn 0.4 / 0.5 / 0.8 (free). Corrected value =
-CFD / (1 - bias(Fn)), bias interpolated linearly; 1-sigma noise 4.5 % = bias spread + mesh U_V (3.8 %).
-Fn 0.15 uses the fixed run (motions are negligible there: Fn 0.20 free and fixed differ by 0.7 %).
+CFD bias vs tank on 5b: ~0 % at Fn 0.15 (CFD 1+k 1.28 vs Molland 1.26), 7.3 % at Fn 0.3 (fixed),
+12.4 / 12.8 / 16.4 % at Fn 0.4 / 0.5 / 0.8 (free). corrected = CFD / (1 - bias(Fn)), bias
+interpolated linearly, 1-sigma noise 4.5 % = bias spread + mesh U_V (3.8 %).
+Fn 0.15 uses the fixed run (motions negligible, Fn 0.20 free and fixed differ by 0.7 %).
 
     python cfd/multi_fidelity.py   -> cfd/figures/multi_fidelity_cat.png, cfd/multi_fidelity_cat.csv
 """
@@ -72,7 +70,7 @@ ct_mf = rho * ct_gp + d_mu
 ct_mf_sd = np.sqrt((rho * ct_gp_sd) ** 2 + d_sd ** 2)
 print(f"rho = {rho:.2f}, delta kernel {gp.kernel_}")
 
-# leave-one-speed-out: predict each CFD point from the other three
+# leave-one-speed-out, predict each CFD point from the rest
 rows = []
 for i in allidx:
     r_i, g_i = best(np.delete(allidx, i))

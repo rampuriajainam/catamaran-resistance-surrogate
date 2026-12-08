@@ -1,15 +1,12 @@
-"""
-Main-dimension sweep: hullgen hull family + GP drag prediction.
+"""main-dimension sweep: hullgen family + GP drag prediction
 
     python src/sweep.py
 
-Fixed: total mass, hull family (C_P, C_M, LCB, transom as in hullgen defaults = Molland/NPL-like).
-Varied: length L, demi-hull B/T, overall beam (-> hull spacing S/L).
-Scored: total calm-water drag R [N] at cruise and sprint speed (C_T = C_R(GP) + C_F(ITTC-57)).
+mass and hull family fixed (hullgen defaults). varied: L, demi-hull B/T, overall beam (so S/L).
+scored on total calm-water drag at cruise and sprint speed, C_T = C_R(GP) + C_F(ITTC-57).
 
-Fast because the family is affine: one unit demi-hull (L = b = T = 1) is built and clipped at
-the waterline once; every design is that mesh stretched by (L, b, T), so volume = V1*L*b*T
-exactly and the wetted area is the stretched surface area.
+fast because the family is affine: one unit demi-hull (L = b = T = 1) is built once and every
+design is that mesh stretched by (L, b, T), so volume = V1*L*b*T exactly.
 """
 from pathlib import Path
 
@@ -116,7 +113,7 @@ def main():
         print(f"\nBest 5 by {obj}:")
         print(ok.nsmallest(5, obj)[cols].round(3).to_string(index=False))
 
-    # sensitivities around the best mixed design
+    # sensitivities around the best design
     best = ok.loc[ok.R_mix.idxmin()]
     print("\nSensitivity around the best mixed design "
           f"(L={best.L}, B/T={best.BT}, Boa={best.Boa}):")

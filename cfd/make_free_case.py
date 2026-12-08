@@ -1,25 +1,16 @@
-"""
-Turn a fixed-attitude 5b case into one that is free to sink and trim (DTCHullMoving recipe).
+"""turn a fixed-attitude 5b case into one free to sink and trim (DTCHullMoving recipe)
 
     python make_free_case.py molland5b_fn050          -> /root/runs/molland5b_fn050_free
 
-What changes compared with the fixed case:
-* transient Euler time stepping with PIMPLE (2 outer correctors) instead of local time stepping;
-  fvSolution is taken from the DTCHullMoving tutorial as it is
-* rigid-body mesh motion: heave (Pz) and pitch (Ry) free, everything else held
-* mass = rho * V / 2 (half hull on the symmetry plane; mass_body from the hydro file for a
-  catamaran demi-hull), centre of gravity at the LCB
-  and at waterline height (the tow force acts through the CoG in the CFD, so this is
-  where the "tow point" sits)
-* pitch radius of gyration 0.25 L, the usual value for a slender model
-* the dampers, inner/outer motion distances and time limits are the tutorial values
-  scaled from the DTC model to this hull (mass, length and Froude time)
-The mesh is the fixed case's mesh; the run itself starts from the fixed case's converged
-flow (mapped in run_free.sh), so only the motion has to settle.
-
-Note: reads/writes the OpenFOAM run folders in WSL (Ubuntu-22.04, /root/runs); needs the CFD runs.
-oot
-uns); needs the CFD runs.
+compared with the fixed case:
+* transient Euler + PIMPLE (2 outer correctors) instead of LTS, fvSolution as in the tutorial
+* rigid-body mesh motion, heave (Pz) and pitch (Ry) free
+* mass = rho * V / 2 (half hull; mass_body from the hydro file for a catamaran demi-hull), CoG at
+  the LCB and waterline height (so that is where the tow point sits in the CFD)
+* pitch radius of gyration 0.25 L
+* dampers, motion distances and time limits scaled from the tutorial (mass, length, Froude time)
+same mesh as the fixed case, run starts from its converged flow (mapped in run_free.sh).
+needs WSL (Ubuntu-22.04, /root/runs).
 """
 import sys
 import shutil
@@ -56,7 +47,7 @@ def main():
     shutil.copytree(src, dst, ignore=skip)
 
     s = L / DTC_L                              # length ratio
-    # body inside the half domain: half a monohull, or one whole demi-hull of a catamaran
+    # half a monohull, or one whole demi-hull for the cat (half domain)
     mass = float(hyd["mass_body"]) if "mass_body" in hyd else RHO * V / 2
     yg = float(hyd["yG"]) if "yG" in hyd else 0.0
     m_ratio = mass / DTC_MASS
@@ -68,7 +59,7 @@ def main():
     c_trans = DTC_TRANS_DAMP * m_ratio / t_ratio          # N/(m/s)
     c_rot = DTC_ROT_DAMP * m_ratio * s ** 2 / t_ratio     # N m/(rad/s)
 
-    # numerics: transient scheme and the tutorial's fvSolution
+    # numerics, transient + tutorial fvSolution
     sch = (dst / "system/fvSchemes").read_text()
     (dst / "system/fvSchemes").write_text(sch.replace("localEuler", "Euler"))
     shutil.copy(TUT / "system/fvSolution", dst / "system/fvSolution")

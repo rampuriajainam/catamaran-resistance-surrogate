@@ -1,17 +1,12 @@
-"""
-Grid convergence index for the Molland 5b three-mesh resistance study (Fn 0.30).
+"""grid convergence index for the Molland 5b three-mesh study (Fn 0.30)
 
     python gci.py                                  # default meshes, writes gci_fn030.csv
     python gci.py FINE MEDIUM COARSE [--n N1 N2 N3] [--csv out.csv]
     python gci.py --selftest                       # Celik et al. 2008 worked example
 
-Method: Celik et al. (2008), J. Fluids Eng. 130, 078001 (unequal refinement ratios).
-h_i ~ N_i^(-1/3) in 3-D (same domain volume). Iterative uncertainty is taken from the
-last 500 iterations of the force history. Drag is the full hull: -2*Fx (half-hull run).
-
-Note: reads/writes the OpenFOAM run folders in WSL (Ubuntu-22.04, /root/runs); needs the CFD runs.
-oot
-uns); needs the CFD runs.
+method is Celik et al. (2008), J. Fluids Eng. 130, 078001 (unequal refinement ratios), h_i ~ N_i^(-1/3).
+iterative uncertainty from the last 500 iterations. drag is the full hull, -2*Fx (half-hull run).
+reads the OpenFOAM run folders in WSL (Ubuntu-22.04, /root/runs), so it needs the CFD runs.
 """
 import sys
 import argparse
@@ -53,7 +48,7 @@ def gci_core(h1, h2, h3, phi1, phi2, phi3):
     else:
         conv = "oscillatory"
 
-    # fixed-point iteration for the apparent order
+    # fixed-point iteration for apparent order
     p, n_it = 2.0, 0
     try:
         for n_it in range(1, 201):
@@ -149,7 +144,7 @@ def run(cases, Ns, csv_path):
         data.append(read_forces(c))
     Fn = infos[0]["Fn"]
 
-    # per-case, per-quantity: value and iterative stats
+    # value + iterative stats per case and quantity
     names = ["total drag (N)", "pressure drag (N)", "viscous drag (N)", "C_T x1000"]
     stats = {n: [] for n in names}
     for d, info in zip(data, infos):

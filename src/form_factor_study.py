@@ -1,17 +1,13 @@
-"""
-Form-factor study: is the Delft 372 low-speed gap a viscous (form factor) problem?
+"""form factor study: is the Delft 372 low-speed gap a viscous problem?
 
-The baseline GP learns C_R = C_T - C_F, so Molland's viscous excess k*C_F sits inside C_R and is
-carried over unchanged to any other hull and Reynolds number. Here the GP instead learns the wave
-part C_W = C_T - (1+beta k) C_F, with Molland's own 1+beta k per hull and spacing (Table III), and
-the Delft prediction adds back (1 + k_D) C_F,Delft with three choices of k_D:
+the baseline GP learns C_R = C_T - C_F, so Molland's k*C_F sits inside C_R and gets carried to
+any other hull. here the GP learns C_W = C_T - (1+beta k) C_F instead (Molland Table III per hull
+and spacing) and Delft is predicted by adding back (1 + k_D) C_F,Delft:
 
-  A   baseline       C_T = C_R,GP + C_F                         (current model)
+  A   baseline       C_T = C_R,GP + C_F
   B1  Molland k      k_D from a linear fit of Table III on L_vol, B_T, S_L
-  B2  Delft's own k  k_D from Delft's own Fr 0.10-0.15 points (Prohaska-style, as a tank would);
-                     those points are below the GP range, so the scored range Fr >= 0.2 stays unseen
-  B3  CFD k          monohull 1+k from our 5b Fn 0.15 CFD (1.28) with no catamaran interference
-                     (beta = 1): a lower bound on what Molland's beta adds
+  B2  Delft's own k  from Delft's Fr 0.10-0.15 points (below the GP range, so Fr >= 0.2 stays unseen)
+  B3  CFD k          monohull 1+k from my 5b Fn 0.15 CFD (1.28), beta = 1, no interference
 
     python src/form_factor_study.py
 """
@@ -48,7 +44,7 @@ def main():
     assert df.one_plus_k.notna().all(), "missing form factor"
     df["Cw_x1000"] = df.Ct_x1000 - df.one_plus_k * df.Cf_x1000
 
-    # linear fit of Molland's catamaran 1+beta k on the hull features, for B1
+    # linear fit of Molland cat 1+beta k on hull features (for B1)
     A = np.c_[np.ones(len(cat)), cat[["L_vol", "B_T", "S_L"]].to_numpy(float)]
     coef, *_ = np.linalg.lstsq(A, cat.one_plus_k.to_numpy(float), rcond=None)
 

@@ -1,20 +1,15 @@
-"""
-Predict calm-water resistance of YOUR catamaran with the trained GP (outputs/gp_model.joblib).
+"""predict calm-water resistance of your own catamaran with the trained GP (outputs/gp_model.joblib)
 
-    C_T(your hull) = C_R(GP, size-independent) + C_F(ITTC-57 at your hull's Reynolds number)
-    R_T = C_T * 0.5 * rho * V^2 * S_total          (S_total = wetted area of BOTH hulls)
+    C_T = C_R(GP) + C_F(ITTC-57 at your Reynolds number)
+    R_T = C_T * 0.5 * rho * V^2 * S_total          (S_total = both hulls)
 
-Example:
     python src/predict.py --length 1.0 --LB 9 --BT 2 --mass 6 --spacing 0.30
     python src/predict.py --length 1.0 --LB 9 --BT 2 --mass 6 --spacing 0.30 --speeds 0.5 1 1.5 2 2.5
     python src/predict.py ... --wetted-area 0.27 --water salt
 
-Arguments:
-    --length       waterline length L [m]
-    --LB, --BT     demi-hull length/beam and beam/draught
-    --mass         TOTAL boat mass [kg] (both hulls + payload)
-    --spacing      S/L, centreline-to-centreline hull separation divided by L
-    --wetted-area  total wetted area of both hulls [m^2]; estimated from the series if omitted
+--length is L [m], --LB and --BT are for one demi-hull, --mass is TOTAL boat mass [kg],
+--spacing is S/L (centreline to centreline over L), --wetted-area is both hulls [m^2]
+(estimated from the Molland series if left out).
 """
 import argparse
 from pathlib import Path
@@ -77,7 +72,7 @@ def main():
     print(f"      wetted area (both hulls) = {S_total:.4f} m^2"
           f"{'' if a.wetted_area else '  (estimated from series; pass --wetted-area for your CAD value)'}")
 
-    # --- range / similarity checks ------------------------------------------
+    # range / similarity checks
     warn = []
     for name, val in [("L_vol", L_vol), ("B_T", a.BT), ("S_L", a.spacing)]:
         lo, hi = bounds[name]
@@ -90,7 +85,7 @@ def main():
     for w in warn:
         print("  WARNING:", w)
 
-    # --- predict ------------------------------------------------------------
+    # predict
     if a.speeds:
         V = np.array(a.speeds)
         Fn = V / np.sqrt(G * L)

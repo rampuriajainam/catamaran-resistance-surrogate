@@ -1,11 +1,8 @@
-"""
-Gaussian Process surrogate for catamaran residuary resistance.
+"""GP surrogate for catamaran residuary resistance.
+data: data/data.csv (build_dataset.py, from Molland et al. 1994, Ship Science Report 71)
+inputs: Fn, S_L (spacing / L), L_vol (L / displacement^(1/3)), B_T
+output: Cr_x1000 = (C_T - C_F,ITTC57) x 10^3, so it transfers to a 1 m hull
 
-Data    : data/data.csv, built by build_dataset.py from Molland et al. (1994), Ship Science Report 71
-Inputs  : Fn, S_L (hull spacing / L), L_vol (L / displacement^(1/3)), B_T (beam / draught)
-Output  : Cr_x1000 = (C_T - C_F,ITTC57) x 10^3   -> size-independent, transfers to a 1 m hull
-
-Usage:
     python src/build_dataset.py     # once, creates data/data.csv
     python src/train_gp.py
 """
@@ -75,7 +72,7 @@ def main():
     for name, l in sorted(zip(INPUTS, ls), key=lambda t: t[1]):
         print(f"  {name:6s} length scale = {l:.3f}")
 
-    # --- validation -------------------------------------------------------
+    # validation
     mu, sd = leave_one_curve_out(X, y, groups, gp.kernel_)
     m = metrics(y, mu, sd)
     print("\nLeave-one-curve-out (each curve predicted without ever seeing it):")
@@ -87,7 +84,7 @@ def main():
     print(per_curve.head(5).round(3).to_string())
     df.to_csv(OUT / "loco_predictions.csv", index=False, float_format="%.4f")
 
-    # --- parity plot ------------------------------------------------------
+    # parity plot
     fig, ax = plt.subplots(figsize=(5.5, 5.5))
     ax.errorbar(y, mu, yerr=2 * sd, fmt="o", ms=3, capsize=0, alpha=0.4, elinewidth=0.6)
     lim = [min(y.min(), mu.min()) - 0.3, max(y.max(), mu.max()) + 0.3]
@@ -98,7 +95,7 @@ def main():
     ax.grid(alpha=0.3)
     fig.tight_layout(); fig.savefig(OUT / "parity_loco.png", dpi=150)
 
-    # --- held-out curves vs measurements, one panel per hull --------------
+    # held-out curves vs measurements, one panel per hull
     models = sorted(df["model"].unique())
     fig, axes = plt.subplots(2, 5, figsize=(18, 7), sharex=True, sharey=True)
     for ax, mdl in zip(axes.flat, models):
@@ -117,7 +114,7 @@ def main():
     fig.suptitle("Dots = measured (Molland 1994); lines = GP prediction with that curve held out")
     fig.tight_layout(); fig.savefig(OUT / "curves_loco.png", dpi=130)
 
-    # --- where to add data next (max predictive uncertainty) --------------
+    # where to add data next (max predictive uncertainty)
     cand = qmc.LatinHypercube(d=len(INPUTS), seed=1).random(5000)
     _, s = gp.predict(cand, return_std=True)
     best = np.argsort(s)[::-1][:5]

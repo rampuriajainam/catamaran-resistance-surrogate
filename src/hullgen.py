@@ -1,21 +1,14 @@
-"""
-Parametric round-bilge catamaran demi-hull generator (NPL / Molland-like family).
-
-You give the design targets, it builds a watertight hull whose hydrostatics hit them:
+"""round bilge catamaran demi-hull generator (NPL / Molland-like family)
+give it targets, get a watertight hull whose hydrostatics hit them
 
     python src/hullgen.py                                   # defaults: 28 kg catamaran
     python src/hullgen.py --mass 28 --L 1.75 --BT 2.0 --Cp 0.693 --lcb -6.4 --Cm 0.565
     python src/hullgen.py --name v2 --Cp 0.65 --lcb -4 --L 1.8
 
-How the shape is built (all along xi = x / L, 0 = transom/AP, 1 = stem/FP):
-  * sectional area curve a(xi) = A(x)/A_max: transom value a_t, max section at xi_m,
-    exponents q_aft / q_fwd solved so the hull hits the target C_P and LCB exactly
-  * waterline beam  B(xi) = b * a^gb      (fuller than the area curve -> wall-sided shoulders)
-  * section draft   t(xi) = T * a^gt      (keel rises towards stem and transom)
-  * section shape   superellipse  h(z) = B/2 * (1 - (z/t)^p)^(1/p), p set per station so the
-    section area coefficient is C_M * a^e  (round bilge midships, finer V towards the ends)
-  * wall-sided topsides up to the deck, plumb stem, flat transom
-Outputs (outputs/hullgen/<name>/): STL of both hulls, offsets CSV, lines plan PNG, summary.
+xi = x / L, 0 = transom, 1 = stem. area curve a(xi) has exponents q_aft / q_fwd solved so C_P and
+LCB come out exact. waterline beam B = b * a^gb, section draft t = T * a^gt, sections are
+superellipses with area coeff C_M * a^e. wall-sided topsides, plumb stem, flat transom.
+outputs go to outputs/hullgen/<name>/ (STL of both hulls, offsets CSV, lines plan, summary)
 """
 import argparse
 import json

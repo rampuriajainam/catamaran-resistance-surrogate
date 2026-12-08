@@ -1,11 +1,10 @@
-"""
-External validation: predict the Delft 372 catamaran (Broglia et al. 2014, a different lab and
-hull from Molland 1994) with the trained GP and compare against the measured C_T.
+"""predict Delft 372 (Broglia et al. 2014, different lab and hull) with the trained GP and compare
+with the measured C_T
 
     python src/external_delft372.py
 
-Same conventions as training: C_R = C_T - C_F(ITTC-57) at the model's own length, 15 C fresh water.
-GP features: Fn, S/L (centreline spacing / L), L / vol^(1/3) per demi-hull, B/T.
+same conventions as training: C_R = C_T - C_F(ITTC-57) at the model's own length, 15 C fresh water.
+features: Fn, S/L, L / vol^(1/3) per demi-hull, B/T.
 """
 from pathlib import Path
 
